@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+models/*
+!models/digit_recognition.pt
+outputs/*
+!outputs/.gitkeep
+datasets/*.npz
+tests/sample_digits/

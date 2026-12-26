@@ -1,0 +1,14 @@
+numpy
+matplotlib
+scikit-learn
+scipy
+pillow
+joblib
+torch
+transformers
+opencv-python
+streamlit
+streamlit-drawable-canvas
+python-pptx
+python-docx
+reportlab
