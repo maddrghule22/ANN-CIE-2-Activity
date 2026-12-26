@@ -61,9 +61,22 @@ def _extract_canvas_image(canvas_res, width, height, bg_rgb=(255, 255, 255)):
     except Exception:
         pass
 
+    # Check if a raw data URL attribute exists (some forks store image_data_url)
+    for attr in ('image_data_url', '_image_data_url'):
+        url = getattr(canvas_res, attr, None)
+        if isinstance(url, str) and ';base64,' in url:
+            try:
+                import base64, io
+                _, b64 = url.split(';base64,', 1)
+                return np.asarray(Image.open(io.BytesIO(base64.b64decode(b64))), dtype='uint8')
+            except Exception:
+                pass
+
     # Fallback: render Fabric.js vector paths from json_data if image_data property fails
     try:
         json_data = getattr(canvas_res, 'json_data', None)
+        if isinstance(json_data, str):
+            json_data = json.loads(json_data)
         objects = json_data.get('objects', []) if isinstance(json_data, dict) else []
         if not objects:
             return None
@@ -74,12 +87,19 @@ def _extract_canvas_image(canvas_res, width, height, bg_rgb=(255, 255, 255)):
             if obj.get('type') == 'path' and 'path' in obj:
                 pts = []
                 for cmd in obj['path']:
-                    if len(cmd) >= 3 and isinstance(cmd[1], (int, float)) and isinstance(cmd[2], (int, float)):
-                        pts.append((float(cmd[1]), float(cmd[2])))
+                    if not isinstance(cmd, (list, tuple)) or len(cmd) < 3:
+                        continue
+                    # Extract (x, y) endpoint; for Q/C curves use the final coordinate pair
+                    if isinstance(cmd[-2], (int, float)) and isinstance(cmd[-1], (int, float)):
+                        pts.append((float(cmd[-2]), float(cmd[-1])))
                 if len(pts) >= 2:
-                    stroke_w = int(obj.get('strokeWidth', 6))
+                    stroke_w = max(2, int(obj.get('strokeWidth', 6)))
                     stroke_col = obj.get('stroke', '#000000')
                     draw.line(pts, fill=stroke_col, width=stroke_w, joint='curve')
+                elif len(pts) == 1:
+                    r = max(2, int(obj.get('strokeWidth', 6)) // 2)
+                    x, y = pts[0]
+                    draw.ellipse([x - r, y - r, x + r, y + r], fill=obj.get('stroke', '#000000'))
         return np.asarray(img, dtype='uint8')
     except Exception:
         return None
