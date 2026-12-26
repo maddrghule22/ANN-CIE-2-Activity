@@ -143,28 +143,35 @@ with tab_hw:
             except Exception as e:
                 st.error(f"Could not open image: {e}")
 
-    if hw_image is not None:
-        if hw_mode == '📁 Upload Handwritten Photo / Scan' or st.button('🔍 Recognise Handwriting', type='primary'):
-            with st.spinner('Cleaning image, segmenting lines, and recognising handwriting...'):
-                load_ocr_engine()
-                out = recognize_handwriting(hw_image)
+    run_ocr = False
+    if hw_mode == '✍️ Write on Canvas':
+        run_ocr = st.button('🔍 Recognise Handwriting', type='primary', key='hw_recognise_btn')
+        if run_ocr and hw_image is None:
+            st.warning('The canvas appears empty. Please write something on the canvas first, then click Recognise Handwriting.')
+    elif hw_image is not None:
+        run_ocr = True
 
-            if not out['text']:
-                st.warning('No readable handwriting was detected. Try writing larger or using higher contrast.')
-            else:
-                st.success('Handwriting recognised!')
-                st.text_area('Recognised Text', value=out['text'], height=120)
+    if run_ocr and hw_image is not None:
+        with st.spinner('Cleaning image, segmenting lines, and recognising handwriting...'):
+            load_ocr_engine()
+            out = recognize_handwriting(hw_image)
 
-                with st.expander('🔍 Inspect Segmented Lines & Cleaned Paper Image', expanded=False):
-                    col_clean, col_lines = st.columns([1, 1.2])
-                    with col_clean:
-                        st.image(out['cleaned_image'], caption='Shadow-Removed & Contrast-Enhanced Image', use_container_width=True)
-                    with col_lines:
-                        st.write(f"**Detected Lines ({len(out['lines'])}):**")
-                        for idx, line_info in enumerate(out['lines'], start=1):
-                            st.image(line_info['image'], caption=f"Line {idx}: {line_info['text']}", width=360)
-    else:
-        st.info('✍️ Write on the canvas or upload an image to recognise handwritten text.')
+        if not out['text']:
+            st.warning('No readable handwriting was detected. Try writing larger or using higher contrast.')
+        else:
+            st.success('Handwriting recognised!')
+            st.text_area('Recognised Text', value=out['text'], height=120)
+
+            with st.expander('🔍 Inspect Segmented Lines & Cleaned Paper Image', expanded=False):
+                col_clean, col_lines = st.columns([1, 1.2])
+                with col_clean:
+                    st.image(out['cleaned_image'], caption='Shadow-Removed & Contrast-Enhanced Image', use_container_width=True)
+                with col_lines:
+                    st.write(f"**Detected Lines ({len(out['lines'])}):**")
+                    for idx, line_info in enumerate(out['lines'], start=1):
+                        st.image(line_info['image'], caption=f"Line {idx}: {line_info['text']}", width=360)
+    elif hw_mode != '✍️ Write on Canvas' and hw_image is None:
+        st.info('📁 Upload a handwritten photo or scan above to recognise text.')
 
 # ----------------------------------------------------------------------
 # TAB 2: SINGLE DIGIT RECOGNISER (0-9 CNN)
