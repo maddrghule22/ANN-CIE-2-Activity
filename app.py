@@ -50,6 +50,41 @@ def get_results():
     return {}
 
 
+def _extract_canvas_image(canvas_res, width, height, bg_rgb=(255, 255, 255)):
+    """Safely extract RGBA/RGB image from st_canvas across all streamlit-drawable-canvas versions."""
+    if canvas_res is None:
+        return None
+    try:
+        data = canvas_res.image_data
+        if data is not None:
+            return data
+    except Exception:
+        pass
+
+    # Fallback: render Fabric.js vector paths from json_data if image_data property fails
+    try:
+        json_data = getattr(canvas_res, 'json_data', None)
+        objects = json_data.get('objects', []) if isinstance(json_data, dict) else []
+        if not objects:
+            return None
+        from PIL import ImageDraw
+        img = Image.new('RGB', (width, height), bg_rgb)
+        draw = ImageDraw.Draw(img)
+        for obj in objects:
+            if obj.get('type') == 'path' and 'path' in obj:
+                pts = []
+                for cmd in obj['path']:
+                    if len(cmd) >= 3 and isinstance(cmd[1], (int, float)) and isinstance(cmd[2], (int, float)):
+                        pts.append((float(cmd[1]), float(cmd[2])))
+                if len(pts) >= 2:
+                    stroke_w = int(obj.get('strokeWidth', 6))
+                    stroke_col = obj.get('stroke', '#000000')
+                    draw.line(pts, fill=stroke_col, width=stroke_w, joint='curve')
+        return np.asarray(img, dtype='uint8')
+    except Exception:
+        return None
+
+
 m = get_model()
 results = get_results()
 feature_count = int(getattr(m, 'n_features_in_', 784))
@@ -88,10 +123,11 @@ with tab_hw:
                 drawing_mode="freedraw",
                 key="hw_canvas",
             )
-            if hw_canvas.image_data is not None:
-                rgb_hw = hw_canvas.image_data[:, :, :3]
+            hw_data = _extract_canvas_image(hw_canvas, 720, 240, bg_rgb=(255, 255, 255))
+            if hw_data is not None:
+                rgb_hw = hw_data[:, :, :3]
                 if np.any(rgb_hw < 220):
-                    hw_image = Image.fromarray(hw_canvas.image_data.astype('uint8'))
+                    hw_image = Image.fromarray(hw_data.astype('uint8'))
         with c_right:
             st.markdown("""
             **Tips for best results:**
@@ -157,10 +193,11 @@ with tab_digit:
                 key="canvas",
             )
 
-            if canvas_result.image_data is not None:
-                rgb_canvas = canvas_result.image_data[:, :, :3]
+            digit_data = _extract_canvas_image(canvas_result, 280, 280, bg_rgb=(0, 0, 0))
+            if digit_data is not None:
+                rgb_canvas = digit_data[:, :, :3]
                 if np.any(rgb_canvas > 30):
-                    input_image = Image.fromarray(canvas_result.image_data.astype('uint8'))
+                    input_image = Image.fromarray(digit_data.astype('uint8'))
 
         else:
             st.write('Upload a PNG or JPG containing a single handwritten digit:')
