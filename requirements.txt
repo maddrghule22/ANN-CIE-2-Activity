@@ -6,7 +6,9 @@ pillow
 joblib
 torch
 transformers
-opencv-python
+sentencepiece
+protobuf
+opencv-python-headless
 streamlit
 streamlit-drawable-canvas
 python-pptx
