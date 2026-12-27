@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+ACC = f"{json.loads(Path('outputs/training_results.json').read_text())['test_accuracy']:.2%}"
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
@@ -64,7 +67,7 @@ card(s,'APPLICATION FEATURES','• Upload one digit image\n• ANN-based classif
 card(s,'TRAINING → TESTING','Training learns patterns and adjusts weights.\n\nTesting evaluates performance on unseen data.',8.85,4.0,3.65,2.3,PURPLE)
 
 # 7
-s=base('Results & Performance',7); text(s,'MODEL TEST ACCURACY',.85,1.5,3.5,.3,13,TEAL,True); text(s,'97.78%',.8,1.9,4.5,1.0,42,TEAL,True); text(s,'Accuracy achieved on the current held-out test split',.85,3.0,4,.55,14,MUTED); card(s,'CURRENT RUN','10 classes\n8×8 input image\n360 test samples\n1437 training samples',.8,4.15,3.9,1.65,PURPLE)
+s=base('Results & Performance',7); text(s,'MODEL TEST ACCURACY',.85,1.5,3.5,.3,13,TEAL,True); text(s,f'{ACC}',.8,1.9,4.5,1.0,42,TEAL,True); text(s,'Accuracy achieved on the current held-out test split',.85,3.0,4,.55,14,MUTED); card(s,'CURRENT RUN','10 classes\n8×8 input image\n360 test samples\n1437 training samples',.8,4.15,3.9,1.65,PURPLE)
 card(s,'OBSERVATIONS','The model learned useful digit patterns. Different writing styles and unclear strokes can cause errors. Small-resolution images may lose fine details.',5.15,1.55,3.45,2.2,TEAL); card(s,'LIMITATIONS','Fallback dataset is small and 8×8. Training stopped at the configured 10 iterations; convergence can improve with more iterations and tuning.',8.85,1.55,3.65,2.2,AMBER)
 box(s,5.15,4.15,7.35,1.65,CARD,TEAL); text(s,'EVALUATION EVIDENCE',5.4,4.4,2.5,.25,12,TEAL,True); text(s,'Insert genuine confusion-matrix screenshot or image from outputs/confusion_matrix.png',5.4,4.82,6.55,.45,15,WHITE,True); text(s,'Generated from held-out test predictions — not fabricated.',5.4,5.38,6.4,.25,12,MUTED)
 

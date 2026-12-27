@@ -22,7 +22,7 @@ st.set_page_config(page_title='Handwriting & DigitAI Recogniser', page_icon='✍
 st.markdown("""<style>
 .hero {padding: 1.2rem 1.4rem; border-radius: 14px; background: linear-gradient(135deg, #10243d 0%, #1a3a60 100%); color: white; margin-bottom: 1rem;}
 .hero h1 {margin-bottom: .25rem; font-size: 2rem;}
-.stMetric {background-color: #f0f4f8; padding: 10px; border-radius: 8px;}
+.stMetric {background-color: var(--secondary-background-color); border: 1px solid rgba(128, 128, 128, 0.2); padding: 10px; border-radius: 8px;}
 </style>""", unsafe_allow_html=True)
 
 st.markdown('<div class="hero"><h1>Handwriting &amp; Digit Recognition</h1><p>Full Handwriting OCR (Words, Letters, Sentences) &amp; Single-Digit CNN (0–9)</p></div>', unsafe_allow_html=True)
@@ -117,6 +117,9 @@ def _extract_canvas_image(canvas_res, width, height, bg_rgb=(255, 255, 255)):
 
 
 m = get_model()
+if not hasattr(m, 'net'):
+    st.error('The CNN could not be loaded. Check that PyTorch is installed and models/digit_recognition.pt exists.')
+    st.stop()
 results = get_results()
 feature_count = int(getattr(m, 'n_features_in_', 784))
 target = int(feature_count ** 0.5)

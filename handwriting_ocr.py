@@ -33,8 +33,12 @@ def clean_handwriting_image(image):
 
     if image.mode in ('RGBA', 'LA'):
         alpha = np.array(image.split()[-1])
-        rgb = Image.new('RGB', image.size, (255, 255, 255))
-        rgb.paste(image, mask=image.split()[-1])
+        # Pick a background that contrasts with the visible ink
+        rgba = image.convert('RGBA')
+        visible = alpha > 0
+        light_ink = visible.any() and np.median(np.asarray(rgba.convert('L'))[visible]) > 127
+        rgb = Image.new('RGB', image.size, (0, 0, 0) if light_ink else (255, 255, 255))
+        rgb.paste(rgba, mask=rgba.split()[-1])
         image = rgb if alpha.max() > 0 else image.convert('RGB')
     else:
         image = image.convert('RGB')

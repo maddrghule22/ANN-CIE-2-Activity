@@ -1,3 +1,6 @@
+import os, sys
+if os.path.exists('documentation/ANN_CIE_II_Report.docx') and '--force' not in sys.argv:
+    sys.exit('Documents already exist. Back them up, then run: python generate_materials.py --force')
 import os, json
 from docx import Document
 from reportlab.lib.pagesizes import A4
