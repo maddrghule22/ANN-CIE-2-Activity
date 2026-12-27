@@ -12,7 +12,7 @@ from PIL import Image, ImageOps
 
 _PROCESSOR = None
 _MODEL = None
-MODEL_ID = 'microsoft/trocr-small-handwritten'
+MODEL_ID = os.environ.get('TROCR_MODEL_ID', 'microsoft/trocr-small-handwritten')
 
 
 def get_trocr():
@@ -166,7 +166,12 @@ def recognize_handwriting(image, max_new_tokens=64):
     with torch.no_grad():
         for line_img in line_images:
             pixel_values = proc(images=line_img, return_tensors='pt').pixel_values
-            generated_ids = model.generate(pixel_values, max_new_tokens=max_new_tokens)
+            generated_ids = model.generate(
+                pixel_values,
+                max_new_tokens=max_new_tokens,
+                num_beams=4,
+                early_stopping=True,
+            )
             line_text = proc.batch_decode(generated_ids, skip_special_tokens=True)[0].strip()
             results.append({'text': line_text, 'image': line_img})
 
