@@ -1,3 +1,4 @@
+import inspect
 import json
 from pathlib import Path
 import numpy as np
@@ -50,6 +51,16 @@ def get_results():
     return {}
 
 
+_ST_CANVAS_PARAMS = inspect.signature(st_canvas).parameters if CANVAS_AVAILABLE else {}
+
+
+def _render_canvas(**kwargs):
+    """Call st_canvas and opt into image_data on streamlit-drawable-canvas >= 0.10.0."""
+    if 'return_image_data' in _ST_CANVAS_PARAMS:
+        kwargs['return_image_data'] = True
+    return st_canvas(**kwargs)
+
+
 def _extract_canvas_image(canvas_res, width, height, bg_rgb=(255, 255, 255)):
     """Safely extract RGBA/RGB image from st_canvas across all streamlit-drawable-canvas versions."""
     if canvas_res is None:
@@ -84,7 +95,7 @@ def _extract_canvas_image(canvas_res, width, height, bg_rgb=(255, 255, 255)):
         img = Image.new('RGB', (width, height), bg_rgb)
         draw = ImageDraw.Draw(img)
         for obj in objects:
-            if obj.get('type') == 'path' and 'path' in obj:
+            if str(obj.get('type', '')).lower() == 'path' and 'path' in obj:
                 pts = []
                 for cmd in obj['path']:
                     if not isinstance(cmd, (list, tuple)) or len(cmd) < 3:
@@ -133,7 +144,7 @@ with tab_hw:
         c_left, c_right = st.columns([2.2, 1])
         with c_left:
             stroke_hw = st.slider('Pen Thickness', min_value=3, max_value=18, value=6, key='hw_stroke')
-            hw_canvas = st_canvas(
+            hw_canvas = _render_canvas(
                 fill_color="rgba(255, 255, 255, 0)",
                 stroke_width=stroke_hw,
                 stroke_color="#000000",
@@ -209,7 +220,7 @@ with tab_digit:
             st.write('Draw any single digit (0–9) in the center of the canvas:')
             stroke_w = st.slider('Stroke width', min_value=12, max_value=32, value=20, key='digit_stroke')
 
-            canvas_result = st_canvas(
+            canvas_result = _render_canvas(
                 fill_color="rgba(0, 0, 0, 0)",
                 stroke_width=stroke_w,
                 stroke_color="#FFFFFF",
